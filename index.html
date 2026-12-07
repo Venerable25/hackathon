@@ -1,1 +1,291 @@
-<!doctype html><html><body><h1>Hello H2S</h1></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Placement Prep Planner</title>
+<style>
+:root{--bg:#f4f6fb;--card:#ffffff;--text:#161a26;--muted:#444c61;--brand:#2742d6;--on-brand:#ffffff;--line:#c9cfdf;--warn-bg:#fff1c9;--warn-text:#4d3800;--ok-bg:#dff5e6;--ok-text:#0f4a25;--err-bg:#fde2e2;--err-text:#7a1010}
+@media (prefers-color-scheme:dark){:root{--bg:#0f121b;--card:#192030;--text:#eef1f8;--muted:#b9c0d2;--brand:#8aa0ff;--on-brand:#0a0f2c;--line:#343c52;--warn-bg:#3b3009;--warn-text:#ffe8a3;--ok-bg:#11321f;--ok-text:#c2f1d3;--err-bg:#3f1616;--err-text:#ffcaca}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0}
+h2{font-size:1.15rem;margin:0 0 8px}
+.muted{color:var(--muted);margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+select,input,textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;min-height:44px;cursor:pointer;background:var(--brand);color:var(--on-brand);width:100%;margin-top:12px}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.msg{border-radius:8px;padding:10px 12px;margin:12px 0}
+.err{background:var(--err-bg);color:var(--err-text)}
+.warn{background:var(--warn-bg);color:var(--warn-text)}
+.ok{background:var(--ok-bg);color:var(--ok-text)}
+.gap{border-top:1px solid var(--line);padding:12px 0}
+.gap:first-of-type{border-top:0}
+.gap h3{margin:0 0 4px;font-size:1rem}
+.gap p{margin:2px 0}
+.badge{font-size:.8rem;background:var(--brand);color:var(--on-brand);border-radius:999px;padding:2px 8px;margin-left:6px;font-weight:600}
+ol.plan{padding-left:0;list-style:none;margin:0}
+ol.plan li{border-top:1px solid var(--line);padding:10px 0}
+ol.plan li:first-child{border-top:0}
+.day{font-weight:700}
+.feedback{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px}
+.q{margin-top:8px}
+footer{color:var(--muted);font-size:.85rem;margin:8px 0 24px}
+@media (max-width:420px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Placement Prep Planner</h1>
+  <p class="muted">Tell us where you stand. Get a prioritised, day-by-day plan with the reasons behind every choice.</p>
+</header>
+
+<form id="planForm" novalidate>
+  <div class="card">
+    <h2>1. Your situation</h2>
+    <label for="role">Target role</label>
+    <select id="role">
+      <option>Software Developer</option>
+      <option>Data Analyst</option>
+      <option>Core Engineering</option>
+    </select>
+    <div class="row">
+      <div>
+        <label for="days">Days left (1 to 90)</label>
+        <input id="days" type="number" inputmode="numeric" min="1" max="90" value="25">
+      </div>
+      <div>
+        <label for="hours">Hours per day (0 to 16)</label>
+        <input id="hours" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="2">
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>2. Rate yourself</h2>
+    <p class="muted">1 = very weak, 5 = strong. Be honest: the plan is only as good as this.</p>
+    <div id="ratings"></div>
+  </div>
+  <button type="submit">Build my plan</button>
+  <div id="formMsg" role="alert" class="msg err" hidden></div>
+</form>
+
+<section id="results" aria-live="polite" hidden>
+  <div id="modeBanner" class="msg ok"></div>
+  <div class="card">
+    <h2>Your gap analysis</h2>
+    <p id="summary" class="muted"></p>
+    <div id="gapList"></div>
+  </div>
+  <div class="card" id="planWrap">
+    <h2>Your day-by-day plan</h2>
+    <ol id="planList" class="plan"></ol>
+  </div>
+  <div class="card" id="coach">
+    <h2>Practice coach (AI)</h2>
+    <p class="muted">Gemini asks 5 questions on one area, then reviews your answers.</p>
+    <label for="coachArea">Area to practise</label>
+    <select id="coachArea"></select>
+    <button type="button" id="qBtn">Get 5 questions</button>
+    <div id="coachMsg" role="alert" class="msg err" hidden></div>
+    <div id="qBox"></div>
+    <button type="button" id="fbBtn" hidden>Get feedback</button>
+    <div id="fbOut" class="feedback" tabindex="-1" hidden></div>
+  </div>
+</section>
+
+<footer>Plans come from fixed, explainable rules. The coach uses Google Gemini and can make mistakes, so double-check important facts.</footer>
+</main>
+
+<script>
+const AREAS=[
+  {id:"dsa",name:"DSA & Coding"},
+  {id:"apt",name:"Aptitude & Reasoning"},
+  {id:"core",name:"Core Subjects (CS / domain)"},
+  {id:"comm",name:"Communication & HR"},
+  {id:"proj",name:"Projects & Resume"}
+];
+const ROLES={
+  "Software Developer":{dsa:5,apt:2,core:3,comm:2,proj:3},
+  "Data Analyst":{dsa:2,apt:3,core:5,comm:3,proj:3},
+  "Core Engineering":{dsa:1,apt:3,core:5,comm:3,proj:3}
+};
+const TASKS={
+  dsa:["Arrays and strings: solve 3 easy problems.","Hashing and two pointers: solve 3 problems.","Recursion, sorting and searching: solve 2 problems.","Linked list, stack and queue: solve 3 problems.","Trees and basic graphs: solve 2 problems.","Timed set: 2 medium problems in 45 minutes."],
+  apt:["Percentages, ratio and profit-loss: 20 questions.","Time-speed-distance and work: 20 questions.","Number series and logical reasoning: 20 questions.","Verbal ability: 1 passage and 15 questions.","Timed test: 30 aptitude questions in 30 minutes."],
+  core:["Revise one core chapter and write 10 key points.","Solve 15 MCQs on one core subject.","Explain 5 core concepts aloud as in an interview.","Prepare answers to the top 10 interview questions of your best subject."],
+  comm:["Write and speak a 60-second self-introduction.","Practise 5 HR questions aloud (strengths, weaknesses, why us).","Record yourself explaining a project in 2 minutes.","Group discussion practice: speak on one topic for 3 minutes.","Prepare STAR-style answers for 3 situations."],
+  proj:["List your projects with problem, tools and result.","Rewrite resume bullets with numbers and action verbs.","Prepare to explain one project's design and your role.","Prepare 5 questions an interviewer may ask about your project.","Final resume check: one page, no typos, links work."]
+};
+const REVIEW="Take one mixed mock test (aptitude, coding and core questions), then rewrite your 3 weakest answers.";
+const MOCK="Mock interview: answer 10 questions aloud (with a friend or a voice recording), then note what to fix.";
+
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+function showMsg(node,text,kind){node.textContent=text||"";node.className="msg "+(kind||"err");node.hidden=!text;}
+function setBusy(btn,busy,label){btn.disabled=busy;btn.textContent=label;}
+
+let last=null,questions=[],coachAreaId="dsa",coachRating=3;
+
+// build the rating dropdowns
+AREAS.forEach(a=>{
+  const wrap=el("div");
+  const lab=el("label",a.name);lab.htmlFor="r-"+a.id;
+  const sel=el("select");sel.id="r-"+a.id;
+  ["1 - Very weak","2 - Weak","3 - Okay","4 - Good","5 - Strong"].forEach((t,i)=>{
+    const o=el("option",t);o.value=String(i+1);if(i===2)o.selected=true;sel.appendChild(o);
+  });
+  wrap.append(lab,sel);$("ratings").appendChild(wrap);
+});
+
+function analyse(inp){
+  const w=ROLES[inp.role];
+  const allHigh=AREAS.every(a=>inp.ratings[a.id]>=4);
+  const mode=inp.hours<1?"low":allHigh?"revision":inp.days<7?"crash":"normal";
+  const offset=allHigh?6:5;
+  const rows=AREAS.map(a=>({id:a.id,name:a.name,rating:inp.ratings[a.id],weight:w[a.id],gap:w[a.id]*(offset-inp.ratings[a.id]),active:false}));
+  rows.sort((x,y)=>y.gap-x.gap||y.weight-x.weight);
+  let active=rows.filter(r=>r.gap>0);
+  if(mode==="crash")active=active.slice(0,2);
+  const sum=active.reduce((s,r)=>s+r.gap,0);
+  active.forEach(r=>{r.active=true;r.share=r.gap/sum;});
+
+  const plan=[];
+  if(mode!=="low"){
+    const count={};active.forEach(r=>{count[r.id]=0;});
+    const mockLast=mode==="crash"&&inp.days>=2;
+    const reviewDays=(mode!=="crash"&&inp.days>=7)?Math.floor(inp.days/7):0;
+    const studyDays=inp.days-reviewDays-(mockLast?1:0);
+    for(let d=1;d<=inp.days;d++){
+      if(mockLast&&d===inp.days){plan.push({day:d,title:"Mock interview",task:MOCK});continue;}
+      if(reviewDays&&d%7===0){plan.push({day:d,title:"Weekly review",task:REVIEW});continue;}
+      let best=active[0],bestDef=-Infinity;
+      active.forEach(r=>{const def=r.share*studyDays-count[r.id];if(def>bestDef){bestDef=def;best=r;}});
+      const list=TASKS[best.id];
+      const task=list[count[best.id]%list.length]+(mode==="revision"?" Do it under a timer.":"");
+      count[best.id]++;
+      plan.push({day:d,title:best.name,task:task});
+    }
+    active.forEach(r=>{r.days=count[r.id];r.hours=r.days*inp.hours;});
+  }
+  return {input:inp,mode:mode,offset:offset,rows:rows,active:active,plan:plan};
+}
+
+function render(r){
+  last=r;const inp=r.input;
+  $("results").hidden=false;
+  const banners={
+    low:["warn","Under 1 hour a day is too little for a realistic day-by-day plan, so none is shown. Raise it to at least 1 hour a day, or use the gap analysis below to pick one area to focus on."],
+    crash:["warn","Crash mode: with under 7 days left, the plan covers only your 2 biggest gaps, plus a mock interview on the last day when you have 2 or more days."],
+    revision:["ok","Revision mode: every area is rated 4 or higher, so this plan is lighter and timed. Areas you rated 5 still get a little time."],
+    normal:["ok","Standard plan: study time is split in proportion to your gaps, and every 7th day is a mixed mock-test review day."]
+  };
+  const b=$("modeBanner");b.className="msg "+banners[r.mode][0];b.textContent=banners[r.mode][1];
+  $("summary").textContent=inp.days+" days x "+inp.hours+" h/day = "+(inp.days*inp.hours)+" hours in total, for the role: "+inp.role+".";
+
+  const gl=$("gapList");gl.textContent="";
+  r.rows.forEach(row=>{
+    const d=el("div",undefined,"gap");
+    const h=el("h3",row.name);
+    if(row.active)h.appendChild(el("span","Priority "+(r.active.indexOf(row)+1),"badge"));
+    d.appendChild(h);
+    d.appendChild(el("p","Your rating: "+row.rating+"/5. Weight for "+inp.role+": "+row.weight+"."));
+    d.appendChild(el("p","Why: gap score = "+row.weight+" x ("+r.offset+" - "+row.rating+") = "+row.gap+"."));
+    if(row.active){
+      let t="Gets "+Math.round(row.share*100)+"% of your study time";
+      if(row.days!==undefined)t+=": "+row.days+" day"+(row.days===1?"":"s")+" ("+Number(row.hours.toFixed(1))+" h)";
+      d.appendChild(el("p",t+"."));
+    }else{
+      d.appendChild(el("p",row.gap<=0?"Skipped: you rated this 5, so it is a strength.":"Skipped in crash mode: not in your top 2 gaps."));
+    }
+    gl.appendChild(d);
+  });
+
+  const pl=$("planList");pl.textContent="";
+  if(r.mode==="low"){$("planWrap").hidden=true;}
+  else{
+    $("planWrap").hidden=false;
+    r.plan.forEach(p=>{
+      const li=el("li");
+      li.appendChild(el("div","Day "+p.day+" | "+p.title+" | "+inp.hours+" h","day"));
+      li.appendChild(el("div",p.task));
+      pl.appendChild(li);
+    });
+  }
+
+  const sel=$("coachArea");sel.textContent="";
+  AREAS.forEach(a=>{const o=el("option",a.name);o.value=a.id;sel.appendChild(o);});
+  sel.value=r.active[0].id;
+  $("qBox").textContent="";$("fbBtn").hidden=true;$("fbOut").hidden=true;showMsg($("coachMsg"),"");questions=[];
+  $("results").scrollIntoView({behavior:"smooth"});
+}
+
+$("planForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const formMsg=$("formMsg");
+  const role=$("role").value;
+  const daysRaw=$("days").value.trim(),hoursRaw=$("hours").value.trim();
+  const days=Number(daysRaw),hours=Number(hoursRaw);
+  if(!ROLES[role]){showMsg(formMsg,"Choose a valid target role.");return;}
+  if(daysRaw===""||!Number.isInteger(days)||days<1||days>90){showMsg(formMsg,"Days left must be a whole number from 1 to 90.");return;}
+  if(hoursRaw===""||!Number.isFinite(hours)||hours<0||hours>16){showMsg(formMsg,"Hours per day must be a number from 0 to 16.");return;}
+  showMsg(formMsg,"");
+  const ratings={};AREAS.forEach(a=>{ratings[a.id]=Number($("r-"+a.id).value);});
+  render(analyse({role:role,days:days,hours:hours,ratings:ratings}));
+});
+
+async function callCoach(payload){
+  const r=await fetch("/api/coach",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  let data=null;try{data=await r.json();}catch(e){}
+  if(!r.ok||!data||!data.ok)throw new Error((data&&data.error)||"Request failed ("+r.status+")");
+  return data;
+}
+
+function renderQuestions(){
+  const box=$("qBox");box.textContent="";
+  questions.forEach((q,i)=>{
+    const wrap=el("div",undefined,"q");
+    const lab=el("label","Q"+(i+1)+". "+q);lab.htmlFor="ans-"+i;
+    const ta=el("textarea");ta.id="ans-"+i;ta.rows=3;ta.maxLength=800;
+    wrap.append(lab,ta);box.appendChild(wrap);
+  });
+  $("fbBtn").hidden=false;
+}
+
+$("qBtn").addEventListener("click",async()=>{
+  if(!last)return;
+  const btn=$("qBtn");
+  const areaId=$("coachArea").value;
+  const rating=last.input.ratings[areaId];
+  setBusy(btn,true,"Getting questions...");
+  showMsg($("coachMsg"),"");
+  $("fbOut").hidden=true;$("fbBtn").hidden=true;$("qBox").textContent="";
+  try{
+    const d=await callCoach({action:"questions",role:last.input.role,area:areaId,rating:rating});
+    questions=d.questions;coachAreaId=areaId;coachRating=rating;
+    renderQuestions();
+  }catch(err){showMsg($("coachMsg"),err.message);}
+  finally{setBusy(btn,false,"Get 5 new questions");}
+});
+
+$("fbBtn").addEventListener("click",async()=>{
+  const btn=$("fbBtn");
+  const qa=questions.map((q,i)=>({q:q,a:$("ans-"+i).value.trim()}));
+  if(!qa.some(x=>x.a)){showMsg($("coachMsg"),"Answer at least one question first.");return;}
+  setBusy(btn,true,"Reviewing your answers...");
+  showMsg($("coachMsg"),"");
+  try{
+    const d=await callCoach({action:"feedback",role:last.input.role,area:coachAreaId,rating:coachRating,qa:qa});
+    const out=$("fbOut");out.textContent=d.feedback;out.hidden=false;out.focus();
+  }catch(err){showMsg($("coachMsg"),err.message);}
+  finally{setBusy(btn,false,"Get feedback");}
+});
+</script>
+</body>
+</html>

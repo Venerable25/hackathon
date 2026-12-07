@@ -1,5 +1,3 @@
-# hackathon
-campus_hackathon
 # Placement Prep Planner
 
 **Vertical:** Campus (placement preparation and career development)

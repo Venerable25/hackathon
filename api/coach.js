@@ -1,4 +1,4 @@
-const MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest"];
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
 const AREAS = {
   dsa: "DSA and coding",
   apt: "Aptitude and reasoning",
@@ -8,7 +8,7 @@ const AREAS = {
 };
 const ROLES = ["Software Developer", "Data Analyst", "Core Engineering"];
 const VERDICTS = ["Correct", "Partly correct", "Needs work"];
-const TIMEOUT_MS = 12000;
+const TIMEOUT_MS = 20000;
 
 function topicFor(role, area) {
   if (area === "dsa") {

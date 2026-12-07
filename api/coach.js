@@ -1,4 +1,4 @@
-const MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"];
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
 const AREAS = {
   dsa: "DSA and coding",
   apt: "Aptitude and reasoning",
@@ -35,7 +35,7 @@ async function askGemini(prompt, asJson) {
         status = 502;
       } else {
         status = r.status;
-        if (r.status === 429) busy = true;
+        if (r.status === 429 || r.status === 503) busy = true;
         console.error("Gemini error", model, r.status, data?.error?.message);
       }
     } catch (e) {

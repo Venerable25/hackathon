@@ -11,6 +11,7 @@ const ROLES = ["Software Developer", "Data Analyst", "Core Engineering"];
 async function askGemini(prompt, asJson) {
   const key = process.env.GEMINI_API_KEY;
   let status = 500;
+  let busy = false;
   for (const model of MODELS) {
     try {
       const r = await fetch(
@@ -34,6 +35,7 @@ async function askGemini(prompt, asJson) {
         status = 502;
       } else {
         status = r.status;
+        if (r.status === 429) busy = true;
         console.error("Gemini error", model, r.status, data?.error?.message);
       }
     } catch (e) {
@@ -41,7 +43,7 @@ async function askGemini(prompt, asJson) {
     }
   }
   const err = new Error("AI request failed");
-  err.status = status;
+  err.status = busy ? 429 : status;
   throw err;
 }
 
@@ -135,4 +137,4 @@ export default async function handler(req, res) {
     }
     return res.status(502).json({ ok: false, error: "The AI service had a problem. Please try again." });
   }
-                                      }
+}

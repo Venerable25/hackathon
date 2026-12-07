@@ -226,16 +226,22 @@ function render(r){
   $("results").scrollIntoView({behavior:"smooth"});
 }
 
+// On invalid input: hide any old results, show only the error.
+function reject(text){
+  last=null;questions=[];
+  $("results").hidden=true;
+  showMsg($("formMsg"),text);
+}
+
 $("planForm").addEventListener("submit",e=>{
   e.preventDefault();
-  const formMsg=$("formMsg");
   const role=$("role").value;
   const daysRaw=$("days").value.trim(),hoursRaw=$("hours").value.trim();
   const days=Number(daysRaw),hours=Number(hoursRaw);
-  if(!ROLES[role]){showMsg(formMsg,"Choose a valid target role.");return;}
-  if(daysRaw===""||!Number.isInteger(days)||days<1||days>90){showMsg(formMsg,"Days left must be a whole number from 1 to 90.");return;}
-  if(hoursRaw===""||!Number.isFinite(hours)||hours<0||hours>16){showMsg(formMsg,"Hours per day must be a number from 0 to 16.");return;}
-  showMsg(formMsg,"");
+  if(!ROLES[role]){reject("Choose a valid target role.");return;}
+  if(daysRaw===""||!Number.isInteger(days)||days<1||days>90){reject("Days left must be a whole number from 1 to 90.");return;}
+  if(hoursRaw===""||!Number.isFinite(hours)||hours<0||hours>16){reject("Hours per day must be a number from 0 to 16.");return;}
+  showMsg($("formMsg"),"");
   const ratings={};AREAS.forEach(a=>{ratings[a.id]=Number($("r-"+a.id).value);});
   render(analyse({role:role,days:days,hours:hours,ratings:ratings}));
 });
@@ -275,6 +281,7 @@ $("qBtn").addEventListener("click",async()=>{
 });
 
 $("fbBtn").addEventListener("click",async()=>{
+  if(!last)return;
   const btn=$("fbBtn");
   const qa=questions.map((q,i)=>({q:q,a:$("ans-"+i).value.trim()}));
   if(!qa.some(x=>x.a)){showMsg($("coachMsg"),"Answer at least one question first.");return;}

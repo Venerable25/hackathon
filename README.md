@@ -84,3 +84,5 @@ Checked on the deployed app:
 - Gemini can make mistakes, and its questions and feedback should be double-checked.
 - Gemini free-tier limits may cause occasional errors. The app shows a retry message.
 - Nothing is stored. Each visit starts fresh.
+- The AI endpoint has no rate limiting, so heavy use could exhaust the free Gemini quota.
+- If one Gemini model is busy or unavailable, the server tries the next model in its list, which can make a reply slower.

@@ -14,10 +14,21 @@ Engineering and degree students preparing for campus placements for Software Dev
 **Persona:** a final-year student with 25 days before a placement drive, 2 hours a day, strong in aptitude but weak in coding, who needs to know what to study each day and why.
 
 ## Proposed solution
-A web app that:
-1. Takes the student's target role, days left, daily study hours and a 1 to 5 self-rating in five areas.
-2. Builds a ranked gap analysis and a day-by-day plan using fixed, explainable rules (no AI involved in the plan).
-3. Offers an AI practice coach (Google Gemini) that asks 5 questions in one area and reviews the student's answers.
+A mobile-first, multi-screen web app (hash-routed single-page app in a self-contained `index.html`, zero frameworks) that:
+1. Collects the student's target role, days left, daily study hours, and 1–5 self-ratings across focused screens (`#/start` and `#/rate`) with live study-orbit and readiness-radar previews.
+2. Builds a ranked gap analysis (`#/analysis`) and a paginated weekly day-by-day plan (`#/plan`) using fixed, explainable rules (no AI involved in the plan).
+3. Offers an AI practice coach (`#/coach`, `#/coach/practice`, `#/coach/feedback`) powered by Google Gemini that asks 5 role-specific questions one at a time and returns per-question verdict cards, ideal answers, and a next-step tip.
+
+## Screen flow
+1. `#/start` (**Your situation**): choose target role, days left (1–90), and hours per day (0–16) or quick scenario presets, preview the live study orbit, and tap **Next**.
+2. `#/rate` (**Rate yourself**): rate all five areas on an accessible 1–5 segmented radio group (`Very weak` to `Strong`, default `3`), inspect the live 5-axis readiness radar, and tap **Build my plan**.
+3. `#/analysis` (**Your gap analysis**): view the mode banner, total-hours summary, interactive time-allocation spectrum bar, and ranked priority cards with gap-score formula and share of days/hours (or skip reason).
+4. `#/plan` (**Day-by-day plan**): browse one week (7 days) at a time with **Previous week** / **Next week**, direct week-jump buttons, and a `Week X of Y` indicator (hidden in low mode). Weekly review and mock interview days are visually distinct.
+5. `#/coach` (**Practice coach**): pick an area (defaults to top priority) with live difficulty context and tap **Get 5 questions**.
+6. `#/coach/practice` (**Practice questions**): answer one question per screen (`Question X of 5`) with a progress bar, quick question-jump controls, 800-character textarea + counter, and **Previous** / **Next** / **Get feedback**. Answers stay in memory while moving between questions.
+7. `#/coach/feedback` (**Coach feedback**): filter and inspect result cards (`Correct`, `Partly correct`, `Needs work`, `Not answered`), ideal answers, and the next-step tip, then practise another area, return to analysis, or start over.
+
+A top stepper (`Situation`, `Ratings`, `Analysis`, `Plan`, `Coach`) tracks progress with `aria-current="step"`, allows jumping only to steps whose data exists in memory, updates `document.title`, moves focus to the screen `h1`, and redirects incomplete direct/refreshed visits to `#/start`.
 
 ## Approach and logic
 The plan is built by deterministic rules, so every number on screen can be explained.
@@ -44,37 +55,45 @@ The plan is built by deterministic rules, so every number on screen can be expla
 
 **Day allocation:** for each study day, the app picks the area furthest behind its proportional share of days, then gives the next task from that area's task list.
 
-**Input validation:** days must be a whole number from 1 to 90, hours a number from 0 to 16, and the role must be one of the three listed. Invalid input hides any earlier results and shows only an error message.
+**Input validation:** days must be a whole number from 1 to 90, hours a number from 0 to 16, and the role must be one of the three listed. Invalid input keeps you on the screen, clears any earlier results, and shows only the red error message.
 
-**AI practice coach:** the browser calls `/api/coach`, a serverless function that calls Gemini. It supports two actions: generating 5 questions for a chosen area (adapted to the role and the student's rating), and giving feedback on the answers (verdict per question, an ideal answer and a next-step tip). Unanswered questions are marked "Not answered", and feedback is not requested if nothing is answered.
+**AI practice coach:** the browser calls `/api/coach` with a 45 s `AbortController` timeout. The serverless function isolates questions and answers inside `<question>` and `<answer>` tags, ignores instructions inside them, rejects payloads over 6000 combined characters, and enforces a best-effort in-memory per-IP limit of 10 requests/minute returning HTTP 429 when exceeded. Unanswered questions are marked "Not answered", and feedback is not requested if nothing is answered.
 
 ## Technology stack
-- Front end: HTML, CSS and vanilla JavaScript (single page, no build step)
+- Front end: HTML, CSS and vanilla JavaScript in a self-contained single `index.html` (hash-routed multi-screen SPA, no frameworks, no build step, no external libraries)
 - Back end: Vercel serverless function (`api/coach.js`, Node.js, plain `fetch`, no npm packages)
 - AI: Google Gemini API
-- Hosting: Vercel, auto-deployed from the `main` branch
+- Security headers: `vercel.json` (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`)
+- Hosting: Vercel, auto-deployed from `main`
 - The API key is stored as the Vercel environment variable `GEMINI_API_KEY`. It is never in the front-end code or the repository.
 
 ## How it works
-1. Choose a target role, enter days left and hours per day.
-2. Rate yourself from 1 to 5 in each area.
-3. Tap **Build my plan** to see the gap analysis, with the reason for each priority, and the day-by-day plan.
-4. In **Practice coach**, choose an area, tap **Get 5 new questions**, type answers, then tap **Get feedback**.
+1. Choose a target role, enter days left and hours per day on **Your situation**, then tap **Next**.
+2. Rate yourself from 1 to 5 in each area on **Rate yourself**, then tap **Build my plan**.
+3. Review **Your gap analysis**, then inspect the weekly **Day-by-day plan** or open **Practice with AI coach**.
+4. Choose an area, tap **Get 5 questions**, answer one question per screen, and tap **Get feedback** to see verdict cards and ideal answers.
 
-## Running locally
+## Deployment instructions
+1. Import this repository (`index.html`, `api/coach.js`, `README.md`, and optional `vercel.json`) into Vercel (single `main` branch).
+2. Add the environment variable `GEMINI_API_KEY` in Vercel Project Settings -> Environment Variables.
+3. Deploy with default settings (no build command or output override needed).
+
+### Running locally
 1. Clone the repository.
 2. Install the Vercel CLI (`npm i -g vercel`).
 3. Create a `.env.local` file with `GEMINI_API_KEY=your_key` (this file is git-ignored).
 4. Run `vercel dev` and open the local address shown.
 
-Opening `index.html` directly shows the planner, but the AI coach needs the serverless function.
+Opening `index.html` directly over HTTP shows the planner, while the AI coach needs `vercel dev` for `/api/coach`.
 
 ## Testing done
-Checked on the deployed app:
-- Days = 0, 100, empty, -5 and -2.5, and Hours = 20: only the red error shows, with no old results.
-- Days = 10 with Hours = 0: low-mode warning and gap analysis only, with no day-by-day plan.
-- Valid input (25 days, 2 h/day): 50 hours in total, correct gap scores, a review on every 7th day.
-- Coach: questions are generated, feedback works, and "Answer at least one question first" appears when nothing is answered.
+Automated and manual checks verify:
+- `validateInput` rejects days `0`, `100`, `""`, `-5`, `-2.5` and hours `20` with exact error messages, clears earlier results, and accepts valid input.
+- Regression check: Software Developer, 25 days, 2 h/day, all ratings 3 produces gap scores `10/6/6/4/4`, 50 total hours, `7/5/4/3/3` days (`14/10/8/6/6` h), and review days on days 7, 14, and 21.
+- Low mode (10 days, 0 h) returns `mode: "low"` with an empty plan.
+- Revision mode (all ratings 5) appends `"Do it under a timer."` to every study task.
+- Crash mode (5 days) plans 2 focus areas and ends with `"Mock interview"`.
+- Coach feedback parses `Question N / Verdict: / Feedback: / Ideal answer: / Next step:` safely with `textContent` and falls back cleanly on unstructured text.
 
 ## Assumptions and limitations
 - Ratings are self-reported, so the plan is only as accurate as the student's honesty.
@@ -84,5 +103,5 @@ Checked on the deployed app:
 - Gemini can make mistakes, and its questions and feedback should be double-checked.
 - Gemini free-tier limits may cause occasional errors. The app shows a retry message.
 - Nothing is stored. Each visit starts fresh.
-- The AI endpoint has no rate limiting, so heavy use could exhaust the free Gemini quota.
-- If one Gemini model is busy or unavailable, the server tries the next model in its list, which can make a reply slower.
+- The AI endpoint uses a best-effort in-memory per-IP rate limit (10 requests/minute), which does not share state across separate serverless instances.
+- If one Gemini model is busy or unavailable, the server tries the next model in its list within a bounded 36 s server budget, which can make a reply slower.

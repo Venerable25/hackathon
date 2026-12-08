@@ -73,7 +73,7 @@ All planning and intelligence features are deterministic, transparent, and inspe
 
 ### Running locally on PC (all features including AI coach)
 1. Clone the repository and create `.env.local` with `GEMINI_API_KEY=your_key`.
-2. Run `vercel dev` or `npm install && npm run dev` on `http://localhost:3000`.
+2. Run `vercel dev` (or `npx vercel dev`) on `http://localhost:3000`.
 3. Offline fallback: `index.html` also works directly on `file://` for planning, analysis, calendar exports, timers, and `#/selftest` (only `/api/coach` requires a server).
 
 ## Testing done
